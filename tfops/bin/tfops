@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -e
+
+# tfops - Terraform Operations CLI
+
+TOOL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Logic to find libraries:
+# 1. Dev/Symlink mode: ./../lib relative to script
+# 2. Installed mode: ~/.local/share/tfops/lib
+if [ -d "$TOOL_ROOT/lib" ]; then
+    LIB_DIR="$TOOL_ROOT/lib"
+elif [ -d "$HOME/.local/share/tfops/lib" ]; then
+    LIB_DIR="$HOME/.local/share/tfops/lib"
+else
+    echo "Error: Libraries not found in $TOOL_ROOT/lib or $HOME/.local/share/tfops/lib"
+    exit 1
+fi
+VERSION="0.1.0"
+
+show_help() {
+    echo "tfops v$VERSION - Terraform Operations CLI"
+    echo ""
+    echo "Usage: tfops <command> [args]"
+    echo ""
+    echo "Commands:"
+    echo "  clean       Remove cache/artifacts (.terraform, .terragrunt-cache)"
+    echo "  init        Initialize modules in current directory (recursive)"
+    echo "  validate    Validate modules in current directory (recursive)"
+    echo "  fmt         Format HCL files (adding --check verifies without writing)"
+    echo "  help        Show this help message"
+    echo ""
+}
+
+if [ $# -eq 0 ]; then
+    show_help
+    exit 1
+fi
+
+COMMAND="$1"
+shift
+
+case "$COMMAND" in
+    clean)
+        if [ -f "$LIB_DIR/clean.sh" ]; then
+            exec "$LIB_DIR/clean.sh" "$@"
+        else
+            echo "Error: Command 'clean' not found"
+            exit 1
+        fi
+        ;;
+    init)
+        if [ -f "$LIB_DIR/init.sh" ]; then
+            exec "$LIB_DIR/init.sh" "$@"
+        else
+            echo "Error: Command 'init' not found"
+            exit 1
+        fi
+        ;;
+    validate)
+        if [ -f "$LIB_DIR/validate.sh" ]; then
+            exec "$LIB_DIR/validate.sh" "$@"
+        else
+            echo "Error: Command 'validate' not found"
+            exit 1
+        fi
+        ;;
+    fmt)
+        if [ -f "$LIB_DIR/fmt.sh" ]; then
+            exec "$LIB_DIR/fmt.sh" "$@"
+        else
+            echo "Error: Command 'fmt' not found"
+            exit 1
+        fi
+        ;;
+    help|--help|-h)
+        show_help
+        ;;
+    *)
+        echo "Error: Unknown command '$COMMAND'"
+        show_help
+        exit 1
+        ;;
+esac
